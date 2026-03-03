@@ -1,7 +1,8 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "../components/ProtectedRoute";
-import { Layout } from "../components/Layout";
+import { AppShell } from "../components/app/AppShell";
 import { LoginPage } from "../pages/auth/LoginPage";
+import { DashboardPage } from "../pages/dashboard/DashboardPage";
 import { BrandListPage } from "../pages/brands/BrandListPage";
 import { AddBrandPage } from "../pages/brands/AddBrandPage";
 import { BrandDetailPage } from "../pages/brands/BrandDetailPage";
@@ -9,9 +10,11 @@ import { AddModelPage } from "../pages/brands/AddModelPage";
 
 function ComingSoon({ title }: { title: string }) {
   return (
-    <div style={{ padding: 16, border: "1px solid #eee", borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>{title}</h2>
-      <div style={{ opacity: 0.7 }}>Coming soon</div>
+    <div className="card">
+      <div className="cardInner">
+        <div className="h1">{title}</div>
+        <div className="sub">Coming soon</div>
+      </div>
     </div>
   );
 }
@@ -23,16 +26,20 @@ export const router = createBrowserRouter([
     path: "/",
     element: (
       <ProtectedRoute>
-        <Layout />
+        <AppShell />
       </ProtectedRoute>
     ),
     children: [
-      { index: true, element: <BrandListPage /> },
+      // 🔥 REAL DASHBOARD
+      { index: true, element: <DashboardPage /> },
+
+      // 🔥 BRANDS MODULE
+      { path: "brands", element: <BrandListPage /> },
       { path: "brands/new", element: <AddBrandPage /> },
       { path: "brands/:brandId", element: <BrandDetailPage /> },
       { path: "brands/:brandId/models/new", element: <AddModelPage /> },
 
-      // placeholders for future modules
+      // FUTURE MODULES
       { path: "vendors", element: <ComingSoon title="Vendors" /> },
       { path: "products", element: <ComingSoon title="Products" /> },
       { path: "orders", element: <ComingSoon title="Orders" /> },

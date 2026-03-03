@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  sendPasswordResetEmail,
+} from "firebase/auth";
 import type { User } from "firebase/auth";
 import { auth } from "../firebase/firebase";
 import { isActiveAdmin } from "../services/adminService";
@@ -10,6 +15,7 @@ type AuthState = {
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
 };
 
 const Ctx = createContext<AuthState | undefined>(undefined);
@@ -39,20 +45,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsub();
   }, []);
 
-  const value = useMemo<AuthState>(
-    () => ({
+  const value = useMemo<AuthState>(() => {
+    return {
       user,
       loading,
       isAdmin,
+
       login: async (email, password) => {
-        await signInWithEmailAndPassword(auth, email, password);
+        const cleanEmail = email.trim().toLowerCase();
+        await signInWithEmailAndPassword(auth, cleanEmail, password);
       },
+
       logout: async () => {
         await signOut(auth);
       },
-    }),
-    [user, loading, isAdmin]
-  );
+
+      resetPassword: async (email) => {
+        const clean = email.trim().toLowerCase();
+        if (!clean) throw new Error("Please enter your email first.");
+        await sendPasswordResetEmail(auth, clean);
+      },
+    };
+  }, [user, loading, isAdmin]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

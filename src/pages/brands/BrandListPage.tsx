@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { listBrands } from "../../services/brandService";
 import type { Brand } from "../../types/brand";
@@ -9,6 +9,7 @@ export function BrandListPage() {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     async function run() {
@@ -25,9 +26,15 @@ export function BrandListPage() {
     void run();
   }, []);
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return brands;
+    return brands.filter((b) => b.name.toLowerCase().includes(q));
+  }, [brands, search]);
+
   return (
-    <div style={{ padding: 16 }}>
-      <div className="row" style={{ marginBottom: 16 }}>
+    <div className="grid">
+      <div className="row" style={{ marginBottom: 16, justifyContent: "space-between" }}>
         <div>
           <div className="h1">Brands</div>
           <div className="sub">Manage brands and their models</div>
@@ -37,110 +44,75 @@ export function BrandListPage() {
           <Link className="btn btnPrimary" to="/brands/new">
             + Add Brand
           </Link>
+          <button className="btn" onClick={() => void logout()}>
+            Logout
+          </button>
         </div>
       </div>
 
       <div className="card">
         <div className="cardInner">
           <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
-            <input className="input" placeholder="Search brands…" />
+            <input
+              className="input"
+              placeholder="Search brands…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
 
-          <div style={{ display: "grid", gap: 12 }}>
-            {brands.map((b) => (
-              <Link
-                key={b.id}
-                to={`/brands/${b.id}`}
-                style={{
-                  textDecoration: "none",
-                  border: "1px solid rgba(255,255,255,0.10)",
-                  background: "rgba(255,255,255,0.04)",
-                  borderRadius: 16,
-                  padding: 14,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  <div
-                    style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: 14,
-                      border: "1px solid rgba(255,255,255,0.10)",
-                      background: "rgba(0,0,0,0.18)",
-                      display: "grid",
-                      placeItems: "center",
-                    }}
-                  >
-                    <img
-                      src={b.logoUrl}
-                      alt={b.name}
-                      style={{ width: 40, height: 40, objectFit: "contain" }}
-                    />
-                  </div>
+          {loading && <div style={{ color: "var(--muted)" }}>Loading…</div>}
+          {err && <div style={{ color: "crimson" }}>{err}</div>}
 
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 900 }}>{b.name}</div>
+          {!loading && !err && (
+            <div style={{ display: "grid", gap: 12 }}>
+              {filtered.map((b) => (
+                <Link
+                  key={b.id}
+                  to={`/brands/${b.id}`}
+                  style={{
+                    textDecoration: "none",
+                    border: "1px solid rgba(255,255,255,0.10)",
+                    background: "rgba(255,255,255,0.04)",
+                    borderRadius: 16,
+                    padding: 14,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                     <div
-                      style={{ fontSize: 12, color: "rgba(255,255,255,0.65)" }}
+                      style={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: 14,
+                        border: "1px solid rgba(255,255,255,0.10)",
+                        background: "rgba(0,0,0,0.18)",
+                        display: "grid",
+                        placeItems: "center",
+                      }}
                     >
-                      {b.id}
+                      <img
+                        src={b.logoUrl}
+                        alt={b.name}
+                        style={{ width: 40, height: 40, objectFit: "contain" }}
+                      />
                     </div>
+
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 900, color: "var(--text)" }}>{b.name}</div>
+                      <div style={{ fontSize: 12, color: "rgba(255,255,255,0.65)" }}>{b.id}</div>
+                    </div>
+
+                    <div style={{ color: "rgba(255,255,255,0.6)" }}>›</div>
                   </div>
+                </Link>
+              ))}
 
-                  <div style={{ color: "rgba(255,255,255,0.6)" }}>›</div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {loading && <div style={{ paddingTop: 12 }}>Loading…</div>}
-      {err && <div style={{ paddingTop: 12, color: "crimson" }}>{err}</div>}
-
-      <div style={{ display: "grid", gap: 12, paddingTop: 12, maxWidth: 720 }}>
-        {brands.map((b) => (
-          <Link
-            key={b.id}
-            to={`/brands/${b.id}`}
-            style={{
-              border: "1px solid #eee",
-              borderRadius: 14,
-              padding: 14,
-              textDecoration: "none",
-              background: "white",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
-            }}
-          >
-            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-              <div
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 12,
-                  border: "1px solid #eee",
-                  display: "grid",
-                  placeItems: "center",
-                }}
-              >
-                <img
-                  src={b.logoUrl}
-                  alt={b.name}
-                  style={{ width: 40, height: 40, objectFit: "contain" }}
-                />
-              </div>
-
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 800, fontSize: 16, color: "#111" }}>
-                  {b.name}
-                </div>
-                <div style={{ fontSize: 12, opacity: 0.7 }}>{b.id}</div>
-              </div>
-
-              <div style={{ opacity: 0.6 }}>›</div>
+              {filtered.length === 0 && (
+                <div style={{ color: "var(--muted)" }}>No brands match your search.</div>
+              )}
             </div>
-          </Link>
-        ))}
+          )}
+        </div>
       </div>
     </div>
   );
