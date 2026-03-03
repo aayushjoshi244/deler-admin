@@ -10,6 +10,8 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+console.log("Firebase projectId:", app.options.projectId);
+console.log("Firebase authDomain:", app.options.authDomain);
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);

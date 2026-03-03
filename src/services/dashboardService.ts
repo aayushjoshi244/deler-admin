@@ -17,36 +17,39 @@ export type DashboardStats = {
   models: number;
 };
 
+async function count(label: string, p: Promise<any>): Promise<number> {
+  try {
+    const snap = await p;
+    const n = snap.data().count as number;
+    console.log("[COUNT OK]", label, n);
+    return n;
+  } catch (e: any) {
+    console.error("[COUNT FAIL]", label, e?.code, e?.message);
+    throw e;
+  }
+}
+
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const [
+  const users = await count("users", getCountFromServer(collection(db, "users")));
+  const vendors = await count("vendors", getCountFromServer(collection(db, "vendors")));
+  const vendorsPending = await count(
+    "vendorsPending",
+    getCountFromServer(query(collection(db, "vendors"), where("isApproved", "==", false)))
+  );
+  const publicProducts = await count(
+    "publicProducts",
+    getCountFromServer(collection(db, "publicProducts"))
+  );
+  const brands = await count("brands", getCountFromServer(collection(db, "brands")));
+  const models = await count("models", getCountFromServer(collectionGroup(db, "models")));
+
+  return {
     users,
     vendors,
     vendorsPending,
     publicProducts,
-    vendorProducts,
+    vendorProducts: 0,
     brands,
     models,
-  ] = await Promise.all([
-    getCountFromServer(collection(db, "users")),
-    getCountFromServer(collection(db, "vendors")),
-    getCountFromServer(query(collection(db, "vendors"), where("isApproved", "==", false))),
-    getCountFromServer(collection(db, "publicProducts")),
-
-    // vendorProducts is dynamic nested collections: vendorProducts/{phoneId}/{typeLabel}/{docId}
-    // Can't count reliably without a flat collection. Keep 0 for now.
-    Promise.resolve({ data: () => ({ count: 0 }) } as { data: () => { count: number } }),
-
-    getCountFromServer(collection(db, "brands")),
-    getCountFromServer(collectionGroup(db, "models")),
-  ]);
-
-  return {
-    users: users.data().count,
-    vendors: vendors.data().count,
-    vendorsPending: vendorsPending.data().count,
-    publicProducts: publicProducts.data().count,
-    vendorProducts: vendorProducts.data().count, // 0 for now
-    brands: brands.data().count,
-    models: models.data().count,
   };
 }

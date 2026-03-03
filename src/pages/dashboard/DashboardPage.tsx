@@ -14,8 +14,10 @@ import {
 } from "lucide-react";
 import { StatCard } from "../../components/dashboard/StatCard";
 import { OverviewChart } from "../../components/dashboard/OverviewChart";
+import { useAuth } from "../../contexts/AuthContext";
 
 export function DashboardPage() {
+  const { loading: authLoading, isAdmin } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,11 +38,10 @@ export function DashboardPage() {
   }
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!isAdmin) return;
     void loadStats();
-    // optional: refresh every 60s
-    // const id = setInterval(() => void loadStats(), 60000);
-    // return () => clearInterval(id);
-  }, []);
+  }, [authLoading, isAdmin]);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -67,6 +68,15 @@ export function DashboardPage() {
       ? "…"
       : "0";
 
+  if (authLoading) {
+    return (
+      <div style={{ padding: 20, color: "var(--muted)" }}>Checking access…</div>
+    );
+  }
+
+  if (!isAdmin) {
+    return <div style={{ padding: 20, color: "crimson" }}>Not authorized.</div>;
+  }
   return (
     <div className="grid" style={{ padding: 20 }}>
       <div
@@ -102,7 +112,7 @@ export function DashboardPage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
           gap: 14,
           marginTop: 18,
         }}
