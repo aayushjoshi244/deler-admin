@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 export function StatCard(props: {
   title: string;
   value: string;
-  delta: string;
+  delta?: string;
   deltaPositive?: boolean;
   icon: ReactNode;
 }) {

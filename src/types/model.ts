@@ -1,8 +1,8 @@
 export type Model = {
-    id: String;
-    name: String;
-    imageUrl: String;
-    imagePublicId?: String;
-    active?: boolean;
-    priority?: number;
-}
+  id: string;
+  name: string;
+  imageUrl: string;
+  imagePublicId: string | null;
+  active: boolean;
+  priority: number;
+};
