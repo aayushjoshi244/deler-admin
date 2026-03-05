@@ -26,23 +26,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
+    let alive = true;
+    let req = 0;
+
     const unsub = onAuthStateChanged(auth, async (u) => {
+      const myReq = ++req;
+
+      setLoading(true);
       setUser(u);
       setIsAdmin(false);
 
       if (u) {
         try {
           const ok = await isActiveAdmin(u.uid);
+
+          // ✅ ignore late responses
+          if (!alive || myReq !== req) return;
+
           setIsAdmin(ok);
         } catch {
+          if (!alive || myReq !== req) return;
           setIsAdmin(false);
         }
       }
 
+      if (!alive || myReq !== req) return;
       setLoading(false);
     });
 
-    return () => unsub();
+    return () => {
+      alive = false;
+      unsub();
+    };
   }, []);
 
   const value = useMemo<AuthState>(() => {

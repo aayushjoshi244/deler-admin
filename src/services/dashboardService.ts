@@ -12,7 +12,11 @@ export type DashboardStats = {
   vendors: number;
   vendorsPending: number;
   publicProducts: number;
-  vendorProducts: number;
+
+  // NEW
+  vendorProductsFlat: number;
+  categories: number;
+
   brands: number;
   models: number;
 };
@@ -30,25 +34,40 @@ async function count(label: string, p: Promise<any>): Promise<number> {
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const users = await count("users", getCountFromServer(collection(db, "users")));
-  const vendors = await count("vendors", getCountFromServer(collection(db, "vendors")));
-  const vendorsPending = await count(
-    "vendorsPending",
-    getCountFromServer(query(collection(db, "vendors"), where("isApproved", "==", false)))
-  );
-  const publicProducts = await count(
-    "publicProducts",
-    getCountFromServer(collection(db, "publicProducts"))
-  );
-  const brands = await count("brands", getCountFromServer(collection(db, "brands")));
-  const models = await count("models", getCountFromServer(collectionGroup(db, "models")));
+  // run in parallel
+  const [
+    users,
+    vendors,
+    vendorsPending,
+    publicProducts,
+    vendorProductsFlat,
+    categories,
+    brands,
+    models,
+  ] = await Promise.all([
+    count("users", getCountFromServer(collection(db, "users"))),
+    count("vendors", getCountFromServer(collection(db, "vendors"))),
+    count(
+      "vendorsPending",
+      getCountFromServer(query(collection(db, "vendors"), where("isApproved", "==", false))),
+    ),
+    count("publicProducts", getCountFromServer(collection(db, "publicProducts"))),
+
+    // NEW
+    count("vendorProductsFlat", getCountFromServer(collection(db, "vendorProductsFlat"))),
+    count("categories", getCountFromServer(collection(db, "categories"))),
+
+    count("brands", getCountFromServer(collection(db, "brands"))),
+    count("models", getCountFromServer(collectionGroup(db, "models"))),
+  ]);
 
   return {
     users,
     vendors,
     vendorsPending,
     publicProducts,
-    vendorProducts: 0,
+    vendorProductsFlat,
+    categories,
     brands,
     models,
   };

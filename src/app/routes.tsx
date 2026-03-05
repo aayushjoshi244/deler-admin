@@ -7,6 +7,13 @@ import { BrandListPage } from "../pages/brands/BrandListPage";
 import { AddBrandPage } from "../pages/brands/AddBrandPage";
 import { BrandDetailPage } from "../pages/brands/BrandDetailPage";
 import { AddModelPage } from "../pages/brands/AddModelPage";
+import { VendorListPage } from "../pages/vendors/VendorListPage";
+import { VendorDetailPage } from "../pages/vendors/VendorDetailPage";
+import { ProductListPage } from "../pages/products/ProductListPage";
+import { ProductDetailPage } from "../pages/products/ProductDetailPage";
+import { CategoryListPage } from "../pages/categories/CategoryListPage";
+import { AddCategoryPage } from "../pages/categories/AddCategoryPage";
+import { EditCategoryPage } from "../pages/categories/EditCategoryPage";
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -39,9 +46,20 @@ export const router = createBrowserRouter([
       { path: "brands/:brandId", element: <BrandDetailPage /> },
       { path: "brands/:brandId/models/new", element: <AddModelPage /> },
 
-      // FUTURE MODULES
-      { path: "vendors", element: <ComingSoon title="Vendors" /> },
-      { path: "products", element: <ComingSoon title="Products" /> },
+      // ✅ CATEGORIES
+      { path: "categories", element: <CategoryListPage /> },
+      { path: "categories/new", element: <AddCategoryPage /> },
+      { path: "categories/:categoryId/edit", element: <EditCategoryPage /> },
+
+      // ✅ VENDORS
+      { path: "vendors", element: <VendorListPage /> },
+      { path: "vendors/:vendorUid", element: <VendorDetailPage /> },
+
+      // ✅ PRODUCTS
+      { path: "products", element: <ProductListPage /> },
+      { path: "products/:productId", element: <ProductDetailPage /> },
+
+      // keep these later
       { path: "orders", element: <ComingSoon title="Orders" /> },
       { path: "users", element: <ComingSoon title="Users" /> },
       { path: "settings", element: <ComingSoon title="Settings" /> },

@@ -11,6 +11,7 @@ import {
   Eye,
   RefreshCw,
   Package,
+  Tags,
 } from "lucide-react";
 import { StatCard } from "../../components/dashboard/StatCard";
 import { OverviewChart } from "../../components/dashboard/OverviewChart";
@@ -22,6 +23,16 @@ export function DashboardPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const vendorProductsFlatCount = stats
+    ? String(stats.vendorProductsFlat)
+    : loading
+      ? "…"
+      : "0";
+  const categoriesCount = stats
+    ? String(stats.categories)
+    : loading
+      ? "…"
+      : "0";
 
   async function loadStats() {
     setError(null);
@@ -156,6 +167,17 @@ export function DashboardPage() {
           title="Public Products"
           value={publicProductsCount}
           icon={<Package size={16} />}
+        />
+
+        <StatCard
+          title="Vendor Products"
+          value={vendorProductsFlatCount}
+          icon={<Package size={16} />}
+        />
+        <StatCard
+          title="Categories"
+          value={categoriesCount}
+          icon={<Tags size={16} />}
         />
       </div>
 

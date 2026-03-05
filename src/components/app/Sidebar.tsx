@@ -1,5 +1,15 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Tags, Boxes, ShoppingCart, Users, Settings, LogOut } from "lucide-react";
+import {
+  LayoutDashboard,
+  Tags,
+  Boxes,
+  ShoppingCart,
+  Users,
+  Settings,
+  LogOut,
+  Store,
+  Layers,
+} from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
 function Item({ to, label, Icon }: { to: string; label: string; Icon: any }) {
@@ -17,7 +27,9 @@ function Item({ to, label, Icon }: { to: string; label: string; Icon: any }) {
         fontWeight: 800,
         color: isActive ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.70)",
         background: isActive ? "rgba(37,99,235,0.22)" : "transparent",
-        border: isActive ? "1px solid rgba(37,99,235,0.35)" : "1px solid transparent",
+        border: isActive
+          ? "1px solid rgba(37,99,235,0.35)"
+          : "1px solid transparent",
       })}
     >
       <Icon size={18} />
@@ -27,10 +39,16 @@ function Item({ to, label, Icon }: { to: string; label: string; Icon: any }) {
 }
 
 export function Sidebar() {
-  const { logout } = useAuth();
+  const { logout, isAdmin } = useAuth();
 
   return (
-    <aside style={{ padding: 16, borderRight: "1px solid rgba(255,255,255,0.08)", background: "var(--panel2)" }}>
+    <aside
+      style={{
+        padding: 16,
+        borderRight: "1px solid rgba(255,255,255,0.08)",
+        background: "var(--panel2)",
+      }}
+    >
       <div className="card">
         <div className="cardInner">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -49,29 +67,53 @@ export function Sidebar() {
             </div>
             <div>
               <div style={{ fontWeight: 900 }}>Deler Admin</div>
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>Dashboard</div>
+              <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                Dashboard
+              </div>
             </div>
           </div>
 
-          <div style={{ marginTop: 14, display: "grid", gap: 6 }}>
-            <div style={{ fontSize: 11, color: "var(--muted2)", letterSpacing: 1, margin: "6px 0 2px" }}>
-              OVERVIEW
-            </div>
-            <Item to="/" label="Dashboard" Icon={LayoutDashboard} />
-            <Item to="/brands" label="Brands & Models" Icon={Tags} />
+          {isAdmin && (
+            <div style={{ marginTop: 14, display: "grid", gap: 6 }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  color: "var(--muted2)",
+                  letterSpacing: 1,
+                  margin: "6px 0 2px",
+                }}
+              >
+                OVERVIEW
+              </div>
+              <Item to="/" label="Dashboard" Icon={LayoutDashboard} />
+              <Item to="/brands" label="Brands & Models" Icon={Tags} />
 
-            <div style={{ fontSize: 11, color: "var(--muted2)", letterSpacing: 1, margin: "10px 0 2px" }}>
-              COMMERCE
-            </div>
-            <Item to="/products" label="Products" Icon={Boxes} />
-            <Item to="/orders" label="Orders" Icon={ShoppingCart} />
-            <Item to="/users" label="Users" Icon={Users} />
-            <Item to="/settings" label="Settings" Icon={Settings} />
+              <div
+                style={{
+                  fontSize: 11,
+                  color: "var(--muted2)",
+                  letterSpacing: 1,
+                  margin: "10px 0 2px",
+                }}
+              >
+                COMMERCE
+              </div>
+              <Item to="/vendors" label="Vendors" Icon={Store} />
+              <Item to="/products" label="Products" Icon={Boxes} />
+              <Item to="/categories" label="Categories" Icon={Layers} />
+              <Item to="/orders" label="Orders" Icon={ShoppingCart} />
+              <Item to="/users" label="Users" Icon={Users} />
+              <Item to="/settings" label="Settings" Icon={Settings} />
 
-            <button className="btn" style={{ marginTop: 12, width: "100%" }} onClick={() => void logout()}>
-              <LogOut size={16} /> Logout
-            </button>
-          </div>
+              <button
+                className="btn"
+                style={{ marginTop: 12, width: "100%" }}
+                onClick={() => void logout()}
+              >
+                <LogOut size={16} /> Logout
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </aside>

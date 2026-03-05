@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase/firebase";
 import type { Model } from "../types/model";
 
@@ -50,4 +50,8 @@ export async function upsertModel(input: {
     },
     { merge: true }
   );
+}
+
+export async function deleteModel(brandId: string, modelId: string) {
+  await deleteDoc(doc(db, "brands", brandId, "models", modelId));
 }

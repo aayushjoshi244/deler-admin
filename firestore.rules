@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function authed() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return authed()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    function vendorPhoneId() {
+  		return exists(/databases/$(database)/documents/vendors/$(request.auth.uid))
+    	? get(/databases/$(database)/documents/vendors/$(request.auth.uid)).data.phoneId
+    	: null;
+		}
+
+    // ---------------- Vendors ----------------
+    match /vendors/{uid} {
+      allow read: if (authed() && request.auth.uid == uid) || isAdmin();
+      allow create: if authed() && request.auth.uid == uid;
+      allow update, delete: if (authed() && request.auth.uid == uid) || isAdmin();
+    }
+
+    // ---------------- Vendor Products ----------------
+    match /vendorProducts/{phoneId}/{typeLabel}/{docId} {
+
+      allow read: if (authed() && vendorPhoneId() == phoneId) || isAdmin();
+
+      allow create: if (
+          authed()
+          && vendorPhoneId() == phoneId
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.phoneId == phoneId
+        ) || isAdmin();
+
+      allow update: if (
+          authed()
+          && vendorPhoneId() == phoneId
+          && resource.data.ownerUid == request.auth.uid
+        ) || isAdmin();
+
+      allow delete: if (authed() && vendorPhoneId() == phoneId) || isAdmin();
+    }
+
+    // ---------------- Public Products ----------------
+    match /publicProducts/{productId} {
+      allow read: if true;
+
+      allow create: if (
+          authed()
+          && request.resource.data.vendorUid == request.auth.uid
+          && request.resource.data.vendorPhoneId == vendorPhoneId()
+        ) || isAdmin();
+
+      allow update, delete: if (
+          authed()
+          && resource.data.vendorUid == request.auth.uid
+          && resource.data.vendorPhoneId == vendorPhoneId()
+        ) || isAdmin();
+    }
+
+    // ---------------- Users ----------------
+    match /users/{uid} {
+
+      allow read: if (authed() && request.auth.uid == uid) || isAdmin();
+
+      allow create: if authed() && request.auth.uid == uid;
+
+      allow update: if (
+          authed()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly([
+            "profile", "wishlist", "cart", "createdAt", "updatedAt", "selectedAddressId"
+          ])
+        ) || isAdmin();
+
+      allow delete: if isAdmin();
+
+      match /addresses/{addressId} {
+        allow read, create, update, delete:
+          if (authed() && request.auth.uid == uid) || isAdmin();
+      }
+
+      match /orders/{orderId} {
+        allow read, create, update:
+          if (authed() && request.auth.uid == uid) || isAdmin();
+
+        allow delete: if isAdmin();
+      }
+    }
+
+    // ---------------- Admins ----------------
+    match /admins/{uid} {
+      allow read: if authed() && request.auth.uid == uid;
+      allow create, update, delete: if false;
+    }
+
+    // ---------------- Brands ----------------
+    match /brands/{brandId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      match /models/{modelId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    // ---------------- Deny everything else ----------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
