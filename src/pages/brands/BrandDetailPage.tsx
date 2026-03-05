@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { listModels } from "../../services/modelService";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { listModels, deleteModel } from "../../services/modelService";
+import { deleteBrand } from "../../services/brandService";
 import type { Model } from "../../types/model";
 
 export function BrandDetailPage() {
   const { brandId } = useParams<{ brandId: string }>();
+  const navigate = useNavigate();
   const [models, setModels] = useState<Model[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -25,6 +27,31 @@ export function BrandDetailPage() {
     void run();
   }, [brandId]);
 
+  async function handleDeleteModel(modelId: string) {
+    if (!brandId) return;
+
+    const ok = confirm("Delete this model?");
+    if (!ok) return;
+
+    await deleteModel(brandId, modelId);
+
+    setModels((prev) => prev.filter((m) => m.id !== modelId));
+  }
+
+  async function handleDeleteBrand() {
+    if (!brandId) return;
+
+    const ok = confirm(
+      "Delete this brand and ALL its models? This cannot be undone.",
+    );
+
+    if (!ok) return;
+
+    await deleteBrand(brandId);
+
+    navigate("/brands");
+  }
+
   if (!brandId) return <div style={{ padding: 16 }}>Missing brandId</div>;
 
   return (
@@ -39,7 +66,16 @@ export function BrandDetailPage() {
           <Link className="btn btnPrimary" to={`/brands/${brandId}/models/new`}>
             + Add Model
           </Link>
-          <Link className="btn btnGhost" to="/">
+
+          <button
+            className="btn"
+            style={{ borderColor: "#ef4444", color: "#ef4444" }}
+            onClick={() => void handleDeleteBrand()}
+          >
+            Delete Brand
+          </button>
+
+          <Link className="btn btnGhost" to="/brands">
             Back
           </Link>
         </div>
@@ -77,6 +113,7 @@ export function BrandDetailPage() {
                   <th style={{ width: 90 }}>Image</th>
                   <th>Name</th>
                   <th style={{ width: 260 }}>Model ID</th>
+                  <th style={{ width: 120 }}>Actions</th>
                 </tr>
               </thead>
 
@@ -103,7 +140,17 @@ export function BrandDetailPage() {
                     <td style={{ color: "var(--muted)", fontSize: 12 }}>
                       {m.id}
                     </td>
+                    <td>
+                      <button
+                        className="btn btnGhost"
+                        style={{ borderColor: "#ef4444", color: "#ef4444" }}
+                        onClick={() => void handleDeleteModel(m.id)}
+                      >
+                        Delete
+                      </button>
+                    </td>
                   </tr>
+                  
                 ))}
 
                 {models.length === 0 && (

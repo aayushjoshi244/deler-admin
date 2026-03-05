@@ -47,10 +47,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   ] = await Promise.all([
     count("users", getCountFromServer(collection(db, "users"))),
     count("vendors", getCountFromServer(collection(db, "vendors"))),
-    count(
-      "vendorsPending",
-      getCountFromServer(query(collection(db, "vendors"), where("isApproved", "==", false))),
-    ),
+    Promise.resolve(0), 
     count("publicProducts", getCountFromServer(collection(db, "publicProducts"))),
 
     // NEW

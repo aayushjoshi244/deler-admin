@@ -1,4 +1,4 @@
-import { addDoc, collection, getDocs, orderBy, query, serverTimestamp } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase/firebase";
 import type { Brand } from "../types/brand";
 
@@ -24,4 +24,18 @@ export async function addBrand(input: { name: string; logoUrl: string; logoPubli
     createdAt: serverTimestamp(),
   });
   return ref.id;
+}
+
+export async function deleteBrand(brandId: string) {
+  // delete models first
+  const modelsSnap = await getDocs(collection(db, "brands", brandId, "models"));
+
+  const deletes = modelsSnap.docs.map((d) =>
+    deleteDoc(doc(db, "brands", brandId, "models", d.id))
+  );
+
+  await Promise.all(deletes);
+
+  // delete brand
+  await deleteDoc(doc(db, "brands", brandId));
 }

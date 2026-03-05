@@ -73,11 +73,6 @@ export function DashboardPage() {
     : loading
       ? "…"
       : "0";
-  const vendorsPendingCount = stats
-    ? String(stats.vendorsPending)
-    : loading
-      ? "…"
-      : "0";
 
   if (authLoading) {
     return (
@@ -129,38 +124,18 @@ export function DashboardPage() {
         }}
       >
         {/* Card 1: Brands (used to show 'Total Revenue' previously) */}
-        <StatCard
-          title="Brands"
-          value={brandsCount}
-          delta={
-            vendorsPendingCount !== "0"
-              ? `${vendorsPendingCount} pending`
-              : undefined
-          }
-          icon={<Eye size={16} />}
-        />
-
-        <StatCard
-          title="Models"
-          value={modelsCount}
-          icon={<Users size={16} />}
-        />
+        <StatCard title="Users" value={usersCount} icon={<Users size={16} />} />
 
         <StatCard
           title="Vendors"
           value={vendorsCount}
-          delta={
-            vendorsPendingCount !== "0"
-              ? `${vendorsPendingCount} pending`
-              : undefined
-          }
           icon={<ShoppingCart size={16} />}
         />
 
         <StatCard
-          title="Users"
-          value={usersCount}
-          icon={<DollarSign size={16} />}
+          title="Vendor Products"
+          value={vendorProductsFlatCount}
+          icon={<Package size={16} />}
         />
 
         <StatCard
@@ -169,11 +144,14 @@ export function DashboardPage() {
           icon={<Package size={16} />}
         />
 
+        <StatCard title="Brands" value={brandsCount} icon={<Eye size={16} />} />
+
         <StatCard
-          title="Vendor Products"
-          value={vendorProductsFlatCount}
-          icon={<Package size={16} />}
+          title="Models"
+          value={modelsCount}
+          icon={<Tags size={16} />}
         />
+
         <StatCard
           title="Categories"
           value={categoriesCount}
