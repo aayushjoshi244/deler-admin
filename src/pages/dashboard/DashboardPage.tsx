@@ -5,7 +5,6 @@ import {
   type DashboardStats,
 } from "../../services/dashboardService";
 import {
-  DollarSign,
   ShoppingCart,
   Users,
   Eye,

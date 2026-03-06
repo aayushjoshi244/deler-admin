@@ -100,16 +100,34 @@ service cloud.firestore {
     }
 
     // ---------------- Brands ----------------
-    match /brands/{brandId} {
-      allow read: if true;
-      allow create, update, delete: if isAdmin();
+		match /brands/{brandId} {
+  		allow read: if true;
+  		allow create, update, delete: if isAdmin();
 
-      match /models/{modelId} {
-        allow read: if true;
-        allow create, update, delete: if isAdmin();
-      }
-    }
+  		match /models/{modelId} {
+    		allow read: if true;
+    		allow create, update, delete: if isAdmin();
+  		}
+		}
 
+		// ✅ Add THIS (fixes collectionGroup models count)
+		match /{path=**}/models/{modelId} {
+  		allow read: if true;
+  		allow create, update, delete: if isAdmin();
+		}
+		
+    // ---------------- Categories ----------------
+		match /categories/{categoryId} {
+  		allow read: if true;                 // if your apps need categories publicly
+  		allow create, update, delete: if isAdmin();
+		}
+
+		// ---------------- vendorProductsFlat (Admin dashboard uses this) ----------------
+		match /vendorProductsFlat/{productId} {
+  		allow read: if isAdmin();            // admin can list/query/count
+  		allow create, update, delete: if isAdmin();
+		}
+    
     // ---------------- Deny everything else ----------------
     match /{document=**} {
       allow read, write: if false;

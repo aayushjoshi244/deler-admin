@@ -2,8 +2,6 @@ import {
   collection,
   collectionGroup,
   getCountFromServer,
-  query,
-  where,
 } from "firebase/firestore";
 import { db } from "../firebase/firebase";
 
