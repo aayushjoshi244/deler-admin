@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { deleteVendor, getVendor, updateVendor } from "../../services/vendorService";
+import {
+  deleteVendor,
+  getVendor,
+  updateVendor,
+} from "../../services/vendorService";
 import { listProducts } from "../../services/productService";
 import type { VendorDoc } from "../../types/vendor";
 import type { ProductDoc } from "../../types/product";
@@ -9,8 +13,12 @@ export function VendorDetailPage() {
   const { vendorUid } = useParams();
   const nav = useNavigate();
 
-  const [vendor, setVendor] = useState<({ id: string } & VendorDoc) | null>(null);
-  const [products, setProducts] = useState<Array<{ id: string } & ProductDoc>>([]);
+  const [vendor, setVendor] = useState<({ id: string } & VendorDoc) | null>(
+    null,
+  );
+  const [products, setProducts] = useState<Array<{ id: string } & ProductDoc>>(
+    [],
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -69,32 +77,42 @@ export function VendorDetailPage() {
     nav("/vendors");
   }
 
-  if (loading) return <div style={{ padding: 20, color: "var(--muted)" }}>Loading…</div>;
-  if (!vendor) return <div style={{ padding: 20, color: "crimson" }}>Vendor not found.</div>;
+  if (loading)
+    return <div style={{ padding: 20, color: "var(--muted)" }}>Loading…</div>;
+  if (!vendor)
+    return (
+      <div style={{ padding: 20, color: "crimson" }}>Vendor not found.</div>
+    );
 
   const phone = vendor.phoneId || vendor.vendor_phone || vendor.phone || "—";
   const email = vendor.profile?.email || vendor.email || "—";
   const profileImageUrl = vendor.profile?.profileImageUrl?.trim() || "";
 
-  const avatarText = useMemo(() => {
-    const source =
-      vendor.store?.storeName ||
-      vendor.name ||
-      vendor.profile?.email ||
-      vendor.id ||
-      "V";
+  const avatarSource =
+    vendor.store?.storeName ||
+    vendor.name ||
+    vendor.profile?.email ||
+    vendor.id ||
+    "V";
 
-    return source
+  const avatarText =
+    avatarSource
       .trim()
       .split(/\s+/)
       .slice(0, 2)
       .map((part) => part.charAt(0).toUpperCase())
       .join("") || "V";
-  }, [vendor]);
 
   return (
     <div style={{ padding: 20 }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+      <div
+        className="row"
+        style={{
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 16,
+        }}
+      >
         <div className="row" style={{ alignItems: "center", gap: 16 }}>
           <div
             style={{
@@ -131,15 +149,23 @@ export function VendorDetailPage() {
           </div>
 
           <div>
-            <div className="h1">{vendor.store?.storeName || vendor.name || vendor.id}</div>
-            <div className="sub">{phone} • {email}</div>
+            <div className="h1">
+              {vendor.store?.storeName || vendor.name || vendor.id}
+            </div>
+            <div className="sub">
+              {phone} • {email}
+            </div>
 
             {profileImageUrl ? (
-              <div style={{ marginTop: 6, fontSize: 12, color: "var(--muted)" }}>
+              <div
+                style={{ marginTop: 6, fontSize: 12, color: "var(--muted)" }}
+              >
                 Profile photo {imageError ? "unavailable" : "loaded"}
               </div>
             ) : (
-              <div style={{ marginTop: 6, fontSize: 12, color: "var(--muted)" }}>
+              <div
+                style={{ marginTop: 6, fontSize: 12, color: "var(--muted)" }}
+              >
                 No profile photo uploaded
               </div>
             )}
@@ -147,28 +173,61 @@ export function VendorDetailPage() {
         </div>
 
         <div style={{ display: "flex", gap: 10 }}>
-          <button className="btn" onClick={() => void onSave()} disabled={saving}>
+          <button
+            className="btn"
+            onClick={() => void onSave()}
+            disabled={saving}
+          >
             {saving ? "Saving…" : "Save"}
           </button>
-          <button className="btn" style={{ borderColor: "rgba(239,68,68,0.5)" }} onClick={() => void onDeleteVendor()}>
+          <button
+            className="btn"
+            style={{ borderColor: "rgba(239,68,68,0.5)" }}
+            onClick={() => void onDeleteVendor()}
+          >
             Delete Vendor Doc
           </button>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 14 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: 14,
+          marginTop: 14,
+        }}
+      >
         <div className="card">
           <div className="cardInner" style={{ display: "grid", gap: 10 }}>
             <div style={{ fontWeight: 900 }}>Store</div>
 
-            <label style={{ fontSize: 12, color: "var(--muted)" }}>Store name</label>
-            <input className="input" value={storeName} onChange={(e) => setStoreName(e.target.value)} />
+            <label style={{ fontSize: 12, color: "var(--muted)" }}>
+              Store name
+            </label>
+            <input
+              className="input"
+              value={storeName}
+              onChange={(e) => setStoreName(e.target.value)}
+            />
 
-            <label style={{ fontSize: 12, color: "var(--muted)" }}>Category</label>
-            <input className="input" value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} />
+            <label style={{ fontSize: 12, color: "var(--muted)" }}>
+              Category
+            </label>
+            <input
+              className="input"
+              value={storeCategory}
+              onChange={(e) => setStoreCategory(e.target.value)}
+            />
 
-            <label style={{ fontSize: 12, color: "var(--muted)" }}>Address</label>
-            <input className="input" value={address} onChange={(e) => setAddress(e.target.value)} />
+            <label style={{ fontSize: 12, color: "var(--muted)" }}>
+              Address
+            </label>
+            <input
+              className="input"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
           </div>
         </div>
 
@@ -206,7 +265,9 @@ export function VendorDetailPage() {
           </div>
 
           {products.length === 0 ? (
-            <div style={{ marginTop: 12, color: "var(--muted)" }}>No products.</div>
+            <div style={{ marginTop: 12, color: "var(--muted)" }}>
+              No products.
+            </div>
           ) : (
             <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
               {products.map((p) => (
@@ -223,7 +284,8 @@ export function VendorDetailPage() {
                 >
                   <div style={{ fontWeight: 900 }}>{p.productName || p.id}</div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                    {p.productTypeLabel || "—"} • {p.productCategoryLabel || p.productCategory || "—"}
+                    {p.productTypeLabel || "—"} •{" "}
+                    {p.productCategoryLabel || p.productCategory || "—"}
                   </div>
                 </Link>
               ))}
