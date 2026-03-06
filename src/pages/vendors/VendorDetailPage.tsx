@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteVendor, getVendor, updateVendor } from "../../services/vendorService";
 import { listProducts } from "../../services/productService";
@@ -13,6 +13,7 @@ export function VendorDetailPage() {
   const [products, setProducts] = useState<Array<{ id: string } & ProductDoc>>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   // editable fields (simple)
   const [storeName, setStoreName] = useState("");
@@ -30,6 +31,7 @@ export function VendorDetailPage() {
         setStoreName(v?.store?.storeName ?? "");
         setStoreCategory(v?.store?.category ?? "");
         setAddress(v?.store?.address ?? v?.profile?.address ?? "");
+        setImageError(false);
 
         const ps = await listProducts({ ownerUid: vendorUid, take: 300 });
         setProducts(ps);
@@ -53,6 +55,7 @@ export function VendorDetailPage() {
       });
       const v = await getVendor(vendorUid);
       setVendor(v);
+      setImageError(false);
     } finally {
       setSaving(false);
     }
@@ -71,13 +74,76 @@ export function VendorDetailPage() {
 
   const phone = vendor.phoneId || vendor.vendor_phone || vendor.phone || "—";
   const email = vendor.profile?.email || vendor.email || "—";
+  const profileImageUrl = vendor.profile?.profileImageUrl?.trim() || "";
+
+  const avatarText = useMemo(() => {
+    const source =
+      vendor.store?.storeName ||
+      vendor.name ||
+      vendor.profile?.email ||
+      vendor.id ||
+      "V";
+
+    return source
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("") || "V";
+  }, [vendor]);
 
   return (
     <div style={{ padding: 20 }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <div>
-          <div className="h1">{vendor.store?.storeName || vendor.name || vendor.id}</div>
-          <div className="sub">{phone} • {email}</div>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+        <div className="row" style={{ alignItems: "center", gap: 16 }}>
+          <div
+            style={{
+              width: 84,
+              height: 84,
+              minWidth: 84,
+              borderRadius: "50%",
+              overflow: "hidden",
+              border: "1px solid rgba(255,255,255,0.12)",
+              background: "rgba(255,255,255,0.06)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: 900,
+              fontSize: 24,
+              color: "rgba(255,255,255,0.9)",
+            }}
+          >
+            {profileImageUrl && !imageError ? (
+              <img
+                src={profileImageUrl}
+                alt={vendor.store?.storeName || vendor.name || "Vendor profile"}
+                onError={() => setImageError(true)}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  display: "block",
+                }}
+              />
+            ) : (
+              <span>{avatarText}</span>
+            )}
+          </div>
+
+          <div>
+            <div className="h1">{vendor.store?.storeName || vendor.name || vendor.id}</div>
+            <div className="sub">{phone} • {email}</div>
+
+            {profileImageUrl ? (
+              <div style={{ marginTop: 6, fontSize: 12, color: "var(--muted)" }}>
+                Profile photo {imageError ? "unavailable" : "loaded"}
+              </div>
+            ) : (
+              <div style={{ marginTop: 6, fontSize: 12, color: "var(--muted)" }}>
+                No profile photo uploaded
+              </div>
+            )}
+          </div>
         </div>
 
         <div style={{ display: "flex", gap: 10 }}>
