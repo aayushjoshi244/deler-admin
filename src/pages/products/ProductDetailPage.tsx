@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { deleteProduct, getProduct, updateProduct } from "../../services/productService";
+import {
+  approveProduct,
+  deleteProduct,
+  getProduct,
+  rejectProduct,
+  updateProduct,
+} from "../../services/productService";
 import type { ProductDoc } from "../../types/product";
 
 export function ProductDetailPage() {
@@ -10,78 +16,166 @@ export function ProductDetailPage() {
   const [doc, setDoc] = useState<({ id: string } & ProductDoc) | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
 
   const [name, setName] = useState("");
   const [type, setType] = useState("");
   const [catLabel, setCatLabel] = useState("");
   const [selling, setSelling] = useState("");
   const [finalPrice, setFinalPrice] = useState("");
+  const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
     if (!productId) return;
-
-    (async () => {
-      setLoading(true);
-      try {
-        const p = await getProduct(productId);
-        setDoc(p);
-        setName(p?.productName ?? "");
-        setType(p?.productTypeLabel ?? "");
-        setCatLabel(p?.productCategoryLabel ?? "");
-        setSelling(String(p?.pricing?.sellingPrice ?? ""));
-        setFinalPrice(String(p?.pricing?.finalPrice ?? ""));
-      } finally {
-        setLoading(false);
-      }
-    })();
+    void load();
   }, [productId]);
 
-  async function onSave() {
+  async function load() {
     if (!productId) return;
+
+    setLoading(true);
+    try {
+      const p = await getProduct(productId);
+      setDoc(p);
+      setName(p?.productName ?? "");
+      setType(p?.productTypeLabel ?? "");
+      setCatLabel(p?.productCategoryLabel ?? "");
+      setSelling(String(p?.pricing?.sellingPrice ?? ""));
+      setFinalPrice(String(p?.pricing?.finalPrice ?? ""));
+      setRejectReason(p?.rejectReason ?? "");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function onSave() {
+    if (!productId || !doc) return;
+
     setSaving(true);
     try {
       await updateProduct(productId, {
-        productName: name,
-        productTypeLabel: type,
-        productCategoryLabel: catLabel,
+        productName: name.trim(),
+        productTypeLabel: type.trim(),
+        productCategoryLabel: catLabel.trim(),
         pricing: {
-          ...(doc?.pricing ?? {}),
+          ...(doc.pricing ?? {}),
           sellingPrice: Number(selling || 0),
           finalPrice: Number(finalPrice || 0),
         },
         updatedAt: Date.now(),
       });
-      const p = await getProduct(productId);
-      setDoc(p);
+
+      await load();
+    } catch (e: any) {
+      alert(e?.message ?? "Failed to save product.");
     } finally {
       setSaving(false);
     }
   }
 
+  async function onApprove() {
+    if (!productId) return;
+
+    const ok = confirm(
+      "Approve this product?\n\nThis will copy it to publicProducts and mark vendorProductsFlat as approved."
+    );
+    if (!ok) return;
+
+    setApproving(true);
+    try {
+      await approveProduct(productId);
+      await load();
+      alert("Product approved successfully.");
+    } catch (e: any) {
+      alert(e?.message ?? "Failed to approve product.");
+    } finally {
+      setApproving(false);
+    }
+  }
+
+  async function onReject() {
+    if (!productId) return;
+
+    const trimmed = rejectReason.trim();
+    if (!trimmed) {
+      alert("Please enter a reject reason.");
+      return;
+    }
+
+    setRejecting(true);
+    try {
+      await rejectProduct(productId, trimmed);
+      await load();
+      alert("Product rejected.");
+    } catch (e: any) {
+      alert(e?.message ?? "Failed to reject product.");
+    } finally {
+      setRejecting(false);
+    }
+  }
+
   async function onDelete() {
     if (!productId) return;
+
     const ok = confirm("Delete this product? This cannot be undone.");
     if (!ok) return;
+
     await deleteProduct(productId);
     nav("/products");
   }
 
-  if (loading) return <div style={{ padding: 20, color: "var(--muted)" }}>Loading…</div>;
-  if (!doc) return <div style={{ padding: 20, color: "crimson" }}>Product not found.</div>;
+  if (loading) {
+    return <div style={{ padding: 20, color: "var(--muted)" }}>Loading…</div>;
+  }
+
+  if (!doc) {
+    return <div style={{ padding: 20, color: "crimson" }}>Product not found.</div>;
+  }
+
+  const currentStatus = doc.status ?? "pending";
+  const images = doc.description?.images ?? [];
+  const brandIds = doc.description?.brandIds ?? [];
+  const modelIds = doc.description?.modelIds ?? [];
 
   return (
     <div style={{ padding: 20 }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <div>
           <div className="h1">{doc.productName || doc.id}</div>
           <div className="sub">ownerUid: {doc.ownerUid}</div>
+          <div className="sub">status: {currentStatus}</div>
         </div>
 
-        <div style={{ display: "flex", gap: 10 }}>
-          <button className="btn" onClick={() => void onSave()} disabled={saving}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button className="btn" onClick={() => void onSave()} disabled={saving || approving || rejecting}>
             {saving ? "Saving…" : "Save"}
           </button>
-          <button className="btn" style={{ borderColor: "rgba(239,68,68,0.5)" }} onClick={() => void onDelete()}>
+
+          <button
+            className="btn"
+            onClick={() => void onApprove()}
+            disabled={approving || rejecting}
+            style={{ borderColor: "rgba(34,197,94,0.45)" }}
+          >
+            {approving ? "Approving…" : "Approve"}
+          </button>
+
+          <button
+            className="btn"
+            onClick={() => void onReject()}
+            disabled={approving || rejecting}
+            style={{ borderColor: "rgba(245,158,11,0.45)" }}
+          >
+            {rejecting ? "Rejecting…" : "Reject"}
+          </button>
+
+          <button
+            className="btn"
+            style={{ borderColor: "rgba(239,68,68,0.5)" }}
+            onClick={() => void onDelete()}
+            disabled={approving || rejecting}
+          >
             Delete
           </button>
         </div>
@@ -103,6 +197,41 @@ export function ProductDetailPage() {
 
           <label style={{ fontSize: 12, color: "var(--muted)" }}>Final price</label>
           <input className="input" value={finalPrice} onChange={(e) => setFinalPrice(e.target.value)} />
+
+          <label style={{ fontSize: 12, color: "var(--muted)" }}>Reject reason</label>
+          <textarea
+            className="input"
+            rows={4}
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="Enter reject reason for vendor..."
+          />
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 14 }}>
+        <div className="cardInner" style={{ display: "grid", gap: 10 }}>
+          <div style={{ fontWeight: 800 }}>Moderation Info</div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>vendorPhoneId: {doc.vendorPhoneId || "—"}</div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>productCategory: {doc.productCategory || "—"}</div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>brandIds: {brandIds.join(", ") || "—"}</div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>modelIds: {modelIds.join(", ") || "—"}</div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>images: {images.length}</div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>
+            minOrderQty: {doc.description?.minOrderQty ?? "—"}
+          </div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>
+            manufacturer: {doc.description?.manufacturer || "—"}
+          </div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>
+            countryOfOrigin: {doc.description?.countryOfOrigin || "—"}
+          </div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>
+            approvedBy: {doc.approvedBy || "—"}
+          </div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>
+            rejectReason: {doc.rejectReason || "—"}
+          </div>
         </div>
       </div>
     </div>
