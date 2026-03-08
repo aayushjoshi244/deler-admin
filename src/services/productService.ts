@@ -5,11 +5,13 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   updateDoc,
   where,
   writeBatch,
+  type Unsubscribe,
 } from "firebase/firestore";
 import { auth, db } from "../firebase/firebase";
 import type { ProductDoc, PublicProductDoc, VendorProductDoc } from "../types/product";
@@ -241,4 +243,41 @@ export async function rejectProduct(productId: string, reason: string) {
     reviewedBy: adminUid,
     updatedAt: now,
   });
+}
+
+export function getEffectiveProductStatus(product: ProductDoc): "pending" | "approved" | "rejected" {
+  const raw = (product.status ?? "").trim().toLowerCase();
+  if (raw === "approved") return "approved";
+  if (raw === "rejected") return "rejected";
+  return "pending";
+}
+
+export function subscribePendingProducts(
+  onChange: (items: Array<{ id: string } & ProductDoc>) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, "vendorProductsFlat"),
+    orderBy("createdAt", "desc"),
+    limit(100)
+  );
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      const allItems = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as ProductDoc),
+      }));
+
+      const pendingItems = allItems.filter(
+        (item) => getEffectiveProductStatus(item) === "pending"
+      );
+
+      onChange(pendingItems);
+    },
+    (error) => {
+      onError?.(error as Error);
+    }
+  );
 }

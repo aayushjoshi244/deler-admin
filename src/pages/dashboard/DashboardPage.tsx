@@ -11,10 +11,13 @@ import {
   RefreshCw,
   Package,
   Tags,
+  AlertTriangle,
 } from "lucide-react";
 import { StatCard } from "../../components/dashboard/StatCard";
 import { OverviewChart } from "../../components/dashboard/OverviewChart";
 import { useAuth } from "../../contexts/AuthContext";
+import { subscribePendingProducts } from "../../services/productService";
+import type { ProductDoc } from "../../types/product";
 
 export function DashboardPage() {
   const { loading: authLoading, isAdmin } = useAuth();
@@ -32,6 +35,15 @@ export function DashboardPage() {
     : loading
       ? "…"
       : "0";
+
+  const [pendingProducts, setPendingProducts] = useState<
+    Array<{ id: string } & ProductDoc>
+  >([]);
+
+  useEffect(() => {
+    const unsub = subscribePendingProducts(setPendingProducts);
+    return () => unsub();
+  }, []);
 
   async function loadStats() {
     setError(null);
@@ -156,6 +168,10 @@ export function DashboardPage() {
           value={categoriesCount}
           icon={<Tags size={16} />}
         />
+        <StatCard
+          title="Pending Products"
+          value={String(pendingProducts.length)}
+          icon={<AlertTriangle size={16} />} />
       </div>
 
       {/* Main content area */}
