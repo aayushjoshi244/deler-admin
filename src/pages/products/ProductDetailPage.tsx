@@ -134,9 +134,9 @@ export function ProductDetailPage() {
   }
 
   const currentStatus = doc.status ?? "pending";
-  const images = doc.description?.images ?? [];
-  const brandIds = doc.description?.brandIds ?? [];
-  const modelIds = doc.description?.modelIds ?? [];
+  const images = Array.isArray(doc.description?.images) ? doc.description!.images! : [];
+  const brandIds = Array.isArray(doc.description?.brandIds) ? doc.description!.brandIds! : [];
+  const modelIds = Array.isArray(doc.description?.modelIds) ? doc.description!.modelIds! : [];
 
   return (
     <div style={{ padding: 20 }}>
@@ -206,6 +206,66 @@ export function ProductDetailPage() {
             onChange={(e) => setRejectReason(e.target.value)}
             placeholder="Enter reject reason for vendor..."
           />
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 14 }}>
+        <div className="cardInner" style={{ display: "grid", gap: 10 }}>
+          <div style={{ fontWeight: 800 }}>Product Images</div>
+
+          {images.length === 0 ? (
+            <div style={{ fontSize: 13, color: "var(--muted)" }}>No images found.</div>
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+                gap: 12,
+              }}
+            >
+              {images.map((url, index) => (
+                <div
+                  key={`${url}-${index}`}
+                  style={{
+                    border: "1px solid rgba(255,255,255,0.08)",
+                    borderRadius: 14,
+                    overflow: "hidden",
+                    background: "rgba(255,255,255,0.02)",
+                  }}
+                >
+                  <img
+                    src={url}
+                    alt={`Product ${index + 1}`}
+                    style={{
+                      width: "100%",
+                      height: 180,
+                      objectFit: "cover",
+                      display: "block",
+                      background: "#111",
+                    }}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                  <div style={{ padding: 8 }}>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        fontSize: 12,
+                        color: "var(--muted)",
+                        wordBreak: "break-all",
+                        textDecoration: "none",
+                      }}
+                    >
+                      Open image
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

@@ -5,6 +5,13 @@ import type { ProductDoc } from "../../types/product";
 
 type StatusFilter = "all" | "pending" | "approved" | "rejected";
 
+function getEffectiveStatus(product: ProductDoc): "pending" | "approved" | "rejected" {
+  const raw = (product.status ?? "").trim().toLowerCase();
+  if (raw === "approved") return "approved";
+  if (raw === "rejected") return "rejected";
+  return "pending";
+}
+
 export function ProductListPage() {
   const [items, setItems] = useState<Array<{ id: string } & ProductDoc>>([]);
   const [loading, setLoading] = useState(true);
@@ -13,15 +20,12 @@ export function ProductListPage() {
 
   useEffect(() => {
     void load();
-  }, [status]);
+  }, []);
 
   async function load() {
     setLoading(true);
     try {
-      const res = await listProducts({
-        take: 300,
-        status: status === "all" ? undefined : status,
-      });
+      const res = await listProducts({ take: 300 });
       setItems(res);
     } finally {
       setLoading(false);
@@ -29,15 +33,22 @@ export function ProductListPage() {
   }
 
   const filtered = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    if (!s) return items;
+    let result = items;
 
-    return items.filter((p) => {
+    if (status !== "all") {
+      result = result.filter((p) => getEffectiveStatus(p) === status);
+    }
+
+    const s = q.trim().toLowerCase();
+    if (!s) return result;
+
+    return result.filter((p) => {
       const name = (p.productName ?? "").toLowerCase();
       const type = (p.productTypeLabel ?? "").toLowerCase();
       const cat = (p.productCategoryLabel ?? p.productCategory ?? "").toLowerCase();
       const owner = (p.ownerUid ?? "").toLowerCase();
-      const currentStatus = (p.status ?? "pending").toLowerCase();
+      const currentStatus = getEffectiveStatus(p).toLowerCase();
+
       return (
         name.includes(s) ||
         type.includes(s) ||
@@ -46,7 +57,7 @@ export function ProductListPage() {
         currentStatus.includes(s)
       );
     });
-  }, [items, q]);
+  }, [items, q, status]);
 
   return (
     <div style={{ padding: 20 }}>
@@ -88,7 +99,7 @@ export function ProductListPage() {
           ) : (
             <div style={{ display: "grid", gap: 10 }}>
               {filtered.map((p) => {
-                const productStatus = p.status ?? "pending";
+                const productStatus = getEffectiveStatus(p);
 
                 return (
                   <Link

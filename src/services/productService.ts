@@ -161,21 +161,14 @@ function mapVendorProductToPublicProduct(
 export async function listProducts(opts?: {
   take?: number;
   ownerUid?: string;
-  status?: "pending" | "approved" | "rejected";
 }) {
   const base = collection(db, "vendorProductsFlat");
 
-  const clauses: any[] = [];
+  const q = opts?.ownerUid
+    ? query(base, where("ownerUid", "==", opts.ownerUid), orderBy("createdAt", "desc"), limit(opts.take ?? 300))
+    : query(base, orderBy("createdAt", "desc"), limit(opts?.take ?? 300));
 
-  if (opts?.ownerUid) clauses.push(where("ownerUid", "==", opts.ownerUid));
-  if (opts?.status) clauses.push(where("status", "==", opts.status));
-
-  clauses.push(orderBy("createdAt", "desc"));
-  clauses.push(limit(opts?.take ?? 200));
-
-  const q = query(base, ...clauses);
   const snap = await getDocs(q);
-
   return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ProductDoc) }));
 }
 
