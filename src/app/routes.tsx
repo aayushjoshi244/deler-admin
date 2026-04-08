@@ -64,10 +64,10 @@ export const router = createBrowserRouter([
       { path: "products/:productId", element: <ProductDetailPage /> },
 
       // keep these later
-      { path: "/users", element: <UserListPage /> },
-      { path: "/users/:userId", element: <UserDetailPage /> },
-      { path: "/orders", element: <OrderListPage /> },
-      { path: "/orders/:userId/:orderId", element: <OrderDetailPage /> },
+      { path: "users", element: <UserListPage /> },
+      { path: "users/:userId", element: <UserDetailPage /> },
+      { path: "orders", element: <OrderListPage /> },
+      { path: "orders/:userId/:orderId", element: <OrderDetailPage /> },
       { path: "settings", element: <ComingSoon title="Settings" /> },
 
       { path: "*", element: <Navigate to="/" replace /> },
