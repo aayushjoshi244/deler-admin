@@ -14,6 +14,10 @@ import { ProductDetailPage } from "../pages/products/ProductDetailPage";
 import { CategoryListPage } from "../pages/categories/CategoryListPage";
 import { AddCategoryPage } from "../pages/categories/AddCategoryPage";
 import { EditCategoryPage } from "../pages/categories/EditCategoryPage";
+import { UserListPage } from "../pages/users/UserListPage";
+import { UserDetailPage } from "../pages/users/UserDetailPage";
+import { OrderListPage } from "../pages/orders/OrderListPage";
+import { OrderDetailPage } from "../pages/orders/OrderDetailPage";
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -60,8 +64,10 @@ export const router = createBrowserRouter([
       { path: "products/:productId", element: <ProductDetailPage /> },
 
       // keep these later
-      { path: "orders", element: <ComingSoon title="Orders" /> },
-      { path: "users", element: <ComingSoon title="Users" /> },
+      { path: "/users", element: <UserListPage /> },
+      { path: "/users/:userId", element: <UserDetailPage /> },
+      { path: "/orders", element: <OrderListPage /> },
+      { path: "/orders/:userId/:orderId", element: <OrderDetailPage /> },
       { path: "settings", element: <ComingSoon title="Settings" /> },
 
       { path: "*", element: <Navigate to="/" replace /> },
