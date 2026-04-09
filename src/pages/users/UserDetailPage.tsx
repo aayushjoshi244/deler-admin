@@ -88,12 +88,23 @@ export function UserDetailPage() {
   const [selectedAddress, setSelectedAddress] = useState<AddressDoc | null>(
     null,
   );
+  
   const profile = user?.profile ?? {};
 
   const profileImageUrl =
     user?.profile?.profileImageUrl?.trim() ||
     (user as any)?.profileImageUrl?.trim() ||
-    null;
+    "";
+
+  const avatarSource = profile.name || profile.email || user?.id || "U";
+
+  const avatarText =
+    avatarSource
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("") || "U";
 
   useEffect(() => {
     setImageFailed(false);
@@ -188,6 +199,8 @@ export function UserDetailPage() {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              fontWeight: 800,
+              fontSize: 32,
             }}
           >
             {profileImageUrl && !imageFailed ? (
@@ -203,21 +216,7 @@ export function UserDetailPage() {
                 }}
               />
             ) : (
-              <div
-                style={{
-                  width: 110,
-                  height: 110,
-                  borderRadius: "50%",
-                  display: "grid",
-                  placeItems: "center",
-                  fontSize: 32,
-                  fontWeight: 800,
-                  background: "rgba(255,255,255,0.08)",
-                  border: "2px solid rgba(255,255,255,0.12)",
-                }}
-              >
-                {(profile.name || "U").trim().charAt(0).toUpperCase()}
-              </div>
+              <span>{avatarText}</span>
             )}
           </div>
 
