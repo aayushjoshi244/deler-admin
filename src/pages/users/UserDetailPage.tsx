@@ -3,9 +3,21 @@ import { Link, useParams } from "react-router-dom";
 import { getUser, listOrdersForUser } from "../../services/userService";
 import type { UserDoc } from "../../types/user";
 import type { OrderDoc } from "../../types/order";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../../firebase/firebase";
 
 type UserWithId = { id: string } & UserDoc;
 type OrderWithId = { id: string } & OrderDoc;
+type AddressDoc = {
+  fullName?: string;
+  phone?: string;
+  line1?: string;
+  line2?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  landmark?: string;
+};
 
 function formatDate(value: any) {
   try {
@@ -73,17 +85,15 @@ export function UserDetailPage() {
   const [orders, setOrders] = useState<OrderWithId[]>([]);
   const [loading, setLoading] = useState(true);
   const [imageFailed, setImageFailed] = useState(false);
+  const [selectedAddress, setSelectedAddress] = useState<AddressDoc | null>(
+    null,
+  );
   const profile = user?.profile ?? {};
 
-  const rawProfileImageUrl =
-    typeof profile.profileImageUrl === "string"
-      ? profile.profileImageUrl.trim()
-      : "";
-
   const profileImageUrl =
-    rawProfileImageUrl && /^https?:\/\//i.test(rawProfileImageUrl)
-      ? rawProfileImageUrl
-      : "";
+    user?.profile?.profileImageUrl?.trim() ||
+    (user as any)?.profileImageUrl?.trim() ||
+    null;
 
   useEffect(() => {
     setImageFailed(false);
@@ -99,10 +109,28 @@ export function UserDetailPage() {
       try {
         const u = await getUser(userId);
         const o = await listOrdersForUser(userId, 100);
+
         setUser(u);
         setOrders(o);
+
+        const selectedAddressId = u?.selectedAddressId;
+
+        if (selectedAddressId) {
+          const addressSnap = await getDoc(
+            doc(db, "users", userId, "addresses", selectedAddressId),
+          );
+
+          if (addressSnap.exists()) {
+            setSelectedAddress(addressSnap.data() as AddressDoc);
+          } else {
+            setSelectedAddress(null);
+          }
+        } else {
+          setSelectedAddress(null);
+        }
       } catch (error) {
         console.error("Failed to load user detail:", error);
+        setSelectedAddress(null);
       } finally {
         setLoading(false);
       }
@@ -148,28 +176,30 @@ export function UserDetailPage() {
             alignItems: "center",
           }}
         >
-          <div>
+          <div
+            style={{
+              width: 110,
+              height: 110,
+              minWidth: 110,
+              borderRadius: "50%",
+              overflow: "hidden",
+              border: "2px solid rgba(255,255,255,0.12)",
+              background: "rgba(255,255,255,0.06)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             {profileImageUrl && !imageFailed ? (
               <img
                 src={profileImageUrl}
-                alt={profile.name || "User"}
-                crossOrigin="anonymous"
-                referrerPolicy="no-referrer"
+                alt={profile.name || "User profile"}
+                onError={() => setImageFailed(true)}
                 style={{
-                  width: 110,
-                  height: 110,
+                  width: "100%",
+                  height: "100%",
                   objectFit: "cover",
-                  borderRadius: "50%",
-                  border: "2px solid rgba(255,255,255,0.12)",
                   display: "block",
-                  background: "rgba(255,255,255,0.04)",
-                }}
-                onError={() => {
-                  console.error(
-                    "Failed to load profile image:",
-                    profileImageUrl,
-                  );
-                  setImageFailed(true);
                 }}
               />
             ) : (
@@ -226,7 +256,29 @@ export function UserDetailPage() {
               Phone: <b>{profile.phone || "—"}</b>
             </div>
             <div>
-              Selected address ID: <b>{user.selectedAddressId || "—"}</b>
+              <div>Selected address:</div>
+              {selectedAddress ? (
+                <div style={{ marginTop: 4 }}>
+                  <div>
+                    <b>{selectedAddress.fullName || "—"}</b>
+                  </div>
+                  <div>{selectedAddress.phone || "—"}</div>
+                  <div>{selectedAddress.line1 || "—"}</div>
+                  {selectedAddress.line2 ? (
+                    <div>{selectedAddress.line2}</div>
+                  ) : null}
+                  <div>
+                    {selectedAddress.city || "—"},{" "}
+                    {selectedAddress.state || "—"} -{" "}
+                    {selectedAddress.pincode || "—"}
+                  </div>
+                  {selectedAddress.landmark ? (
+                    <div>{selectedAddress.landmark}</div>
+                  ) : null}
+                </div>
+              ) : (
+                <b>—</b>
+              )}
             </div>
             <div>
               Joined: <b>{formatDate(user.createdAt)}</b>
