@@ -1,13 +1,11 @@
 import {
   collection,
-  collectionGroup,
   doc,
   getDoc,
   getDocs,
   limit,
   orderBy,
   query,
-  where,
 } from "firebase/firestore";
 import { db } from "../firebase/firebase";
 import type { UserDoc } from "../types/user";
