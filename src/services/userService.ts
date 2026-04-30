@@ -31,14 +31,10 @@ export async function getUser(userId: string) {
   };
 }
 
-export async function listOrdersForUser(userId: string, take = 100) {
-  // Query global orders collection by buyerUid
-  const q = query(
-    collection(db, "orders"),
-    where("buyerUid", "==", userId),
-    orderBy("createdAt", "desc"),
-    limit(take)
-  );
+// Add this to userService.ts
+export async function listOrdersForUserFromSubcollection(userId: string, take = 100) {
+  const ordersRef = collection(db, "users", userId, "orders");
+  const q = query(ordersRef, orderBy("createdAt", "desc"), limit(take));
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({
     id: d.id,

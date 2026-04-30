@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getUser, listOrdersForUser } from "../../services/userService";
+import {
+  getUser,
+  listOrdersForUserFromSubcollection,
+} from "../../services/userService";
 import type { UserDoc } from "../../types/user";
 import type { OrderDoc } from "../../types/order";
 import { doc, getDoc } from "firebase/firestore";
@@ -73,6 +76,24 @@ function getStatusColor(status?: string) {
   }
 }
 
+// ✅ Helper to convert address (string or object) to readable string
+function getAddressString(order: OrderDoc): string {
+  const addr = order.address;
+  if (typeof addr === "string") return addr;
+  if (addr && typeof addr === "object") {
+    const obj = addr as any;
+    const parts = [
+      obj.line1,
+      obj.line2,
+      obj.city,
+      obj.state,
+      obj.pincode,
+    ].filter(Boolean);
+    return parts.join(", ");
+  }
+  return "—";
+}
+
 export function UserDetailPage() {
   const { userId } = useParams();
   const [user, setUser] = useState<UserWithId | null>(null);
@@ -84,7 +105,7 @@ export function UserDetailPage() {
   );
 
   const profile = user?.profile ?? {};
-  const profileImageUrl = user?.profile?.profileImageUrl?.trim() || "";
+  const profileImageUrl = user?.profile?.photoUrl?.trim() || "";
   const avatarSource = profile.name || profile.email || user?.id || "U";
   const avatarText =
     avatarSource
@@ -106,13 +127,13 @@ export function UserDetailPage() {
         const u = await getUser(userId);
         let o: OrderWithId[] = [];
         try {
-          o = await listOrdersForUser(userId, 100);
+          o = await listOrdersForUserFromSubcollection(userId, 100);
         } catch (err) {
           console.error("Orders query failed (index may be building)", err);
         }
         setOrders(o);
         setUser(u);
-        setOrders(o);
+        // ❌ removed duplicate setOrders(o) here
         const selectedAddressId = u?.selectedAddressId;
         if (selectedAddressId) {
           const addressSnap = await getDoc(
@@ -302,14 +323,14 @@ export function UserDetailPage() {
                 const statusStyle = getStatusColor(order.status);
                 const itemCount = getOrderItemCount(order);
                 const previewNames = getOrderPreviewNames(order);
-                const address = order.address;
+                const addressString = getAddressString(order); // ✅ use helper
                 const building = order.buildingName;
                 const landmark = order.landmark;
                 const notes = order.deliveryNotes;
                 return (
                   <Link
                     key={order.id}
-                    to={`/orders/${order.id}`} // ✅ link to global order detail
+                    to={`/orders/${order.id}`}
                     style={{
                       textDecoration: "none",
                       color: "rgba(255,255,255,0.92)",
@@ -373,8 +394,7 @@ export function UserDetailPage() {
                           Payment
                         </div>
                         <div style={{ marginTop: 4 }}>
-                          {order.paymentMethod || "—"} •{" "}
-                          {order.paymentStatus || "—"}
+                          {order.paymentMethod || "—"}
                         </div>
                       </div>
                       <div>
@@ -401,7 +421,7 @@ export function UserDetailPage() {
                         >
                           {building && <span>{building}, </span>}
                           {landmark && <span>{landmark}, </span>}
-                          {address || "—"}
+                          {addressString} {/* ✅ now safe */}
                           {notes && (
                             <div style={{ marginTop: 4, fontStyle: "italic" }}>
                               Note: {notes}
