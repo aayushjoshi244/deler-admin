@@ -24,11 +24,9 @@ function formatDate(value: any) {
     if (value?.toDate && typeof value.toDate === "function") {
       return value.toDate().toLocaleString();
     }
-
     if (typeof value === "number") {
       return new Date(value).toLocaleString();
     }
-
     return "—";
   } catch {
     return "—";
@@ -41,20 +39,17 @@ function formatCurrency(value: unknown) {
 }
 
 function getOrderItemCount(order: OrderDoc) {
-  if (!Array.isArray(order.items)) return 0;
-  return order.items.reduce(
-    (sum, item: any) => sum + Number(item?.quantity ?? 0),
-    0,
-  );
+  const items = order.items;
+  if (!Array.isArray(items)) return 0;
+  return items.reduce((sum, item) => sum + (item.qty ?? item.quantity ?? 0), 0);
 }
 
 function getOrderPreviewNames(order: OrderDoc) {
-  if (!Array.isArray(order.items) || order.items.length === 0)
-    return "No items";
-  const names = order.items
-    .map((item: any) => String(item?.productName ?? "").trim())
+  const items = order.items;
+  if (!Array.isArray(items) || items.length === 0) return "No items";
+  const names = items
+    .map((item) => (item.name || item.productName || "").trim())
     .filter(Boolean);
-
   if (names.length === 0) return "No items";
   if (names.length === 1) return names[0];
   if (names.length === 2) return `${names[0]}, ${names[1]}`;
@@ -65,9 +60,9 @@ function getStatusColor(status?: string) {
   switch ((status || "").toLowerCase()) {
     case "delivered":
       return { bg: "rgba(34,197,94,0.16)", color: "#86efac" };
-    case "shipped":
+    case "assigned":
       return { bg: "rgba(59,130,246,0.16)", color: "#93c5fd" };
-    case "pending":
+    case "otp_ready":
       return { bg: "rgba(245,158,11,0.16)", color: "#fcd34d" };
     case "cancelled":
       return { bg: "rgba(239,68,68,0.16)", color: "#fca5a5" };
@@ -80,7 +75,6 @@ function getStatusColor(status?: string) {
 
 export function UserDetailPage() {
   const { userId } = useParams();
-
   const [user, setUser] = useState<UserWithId | null>(null);
   const [orders, setOrders] = useState<OrderWithId[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,16 +82,10 @@ export function UserDetailPage() {
   const [selectedAddress, setSelectedAddress] = useState<AddressDoc | null>(
     null,
   );
-  
+
   const profile = user?.profile ?? {};
-
-  const profileImageUrl =
-    user?.profile?.profileImageUrl?.trim() ||
-    (user as any)?.profileImageUrl?.trim() ||
-    "";
-
+  const profileImageUrl = user?.profile?.profileImageUrl?.trim() || "";
   const avatarSource = profile.name || profile.email || user?.id || "U";
-
   const avatarText =
     avatarSource
       .trim()
@@ -106,41 +94,38 @@ export function UserDetailPage() {
       .map((part) => part.charAt(0).toUpperCase())
       .join("") || "U";
 
-  useEffect(() => {
-    setImageFailed(false);
-  }, [profileImageUrl]);
+  useEffect(() => setImageFailed(false), [profileImageUrl]);
 
   useEffect(() => {
     if (!userId) {
       setLoading(false);
       return;
     }
-
     (async () => {
       try {
         const u = await getUser(userId);
-        const o = await listOrdersForUser(userId, 100);
-
+        let o: OrderWithId[] = [];
+        try {
+          o = await listOrdersForUser(userId, 100);
+        } catch (err) {
+          console.error("Orders query failed (index may be building)", err);
+        }
+        setOrders(o);
         setUser(u);
         setOrders(o);
-
         const selectedAddressId = u?.selectedAddressId;
-
         if (selectedAddressId) {
           const addressSnap = await getDoc(
             doc(db, "users", userId, "addresses", selectedAddressId),
           );
-
-          if (addressSnap.exists()) {
+          if (addressSnap.exists())
             setSelectedAddress(addressSnap.data() as AddressDoc);
-          } else {
-            setSelectedAddress(null);
-          }
+          else setSelectedAddress(null);
         } else {
           setSelectedAddress(null);
         }
       } catch (error) {
-        console.error("Failed to load user detail:", error);
+        console.error(error);
         setSelectedAddress(null);
       } finally {
         setLoading(false);
@@ -148,36 +133,29 @@ export function UserDetailPage() {
     })();
   }, [userId]);
 
-  const totalSpent = useMemo(() => {
-    return orders.reduce(
-      (sum, order) => sum + Number(order.totalAmount ?? 0),
-      0,
-    );
-  }, [orders]);
+  const totalSpent = useMemo(
+    () =>
+      orders.reduce(
+        (sum, order) => sum + (order.total ?? order.totalAmount ?? 0),
+        0,
+      ),
+    [orders],
+  );
+  const totalItemsOrdered = useMemo(
+    () => orders.reduce((sum, order) => sum + getOrderItemCount(order), 0),
+    [orders],
+  );
 
-  const totalItemsOrdered = useMemo(() => {
-    return orders.reduce((sum, order) => sum + getOrderItemCount(order), 0);
-  }, [orders]);
-
-  if (loading) {
+  if (loading)
     return (
       <div style={{ padding: 20, color: "var(--muted)" }}>Loading user…</div>
     );
-  }
-
-  if (!user) {
+  if (!user)
     return <div style={{ padding: 20, color: "crimson" }}>User not found.</div>;
-  }
 
   return (
     <div style={{ padding: 20 }}>
-      <div
-        className="card"
-        style={{
-          overflow: "hidden",
-          marginBottom: 18,
-        }}
-      >
+      <div className="card" style={{ overflow: "hidden", marginBottom: 18 }}>
         <div
           className="cardInner"
           style={{
@@ -206,7 +184,7 @@ export function UserDetailPage() {
             {profileImageUrl && !imageFailed ? (
               <img
                 src={profileImageUrl}
-                alt={profile.name || "User profile"}
+                alt="Profile"
                 onError={() => setImageFailed(true)}
                 style={{
                   width: "100%",
@@ -219,7 +197,6 @@ export function UserDetailPage() {
               <span>{avatarText}</span>
             )}
           </div>
-
           <div>
             <div className="h1">{profile.name || "Unnamed User"}</div>
             <div className="sub" style={{ marginTop: 8 }}>
@@ -263,17 +240,15 @@ export function UserDetailPage() {
                   </div>
                   <div>{selectedAddress.phone || "—"}</div>
                   <div>{selectedAddress.line1 || "—"}</div>
-                  {selectedAddress.line2 ? (
-                    <div>{selectedAddress.line2}</div>
-                  ) : null}
+                  {selectedAddress.line2 && <div>{selectedAddress.line2}</div>}
                   <div>
                     {selectedAddress.city || "—"},{" "}
                     {selectedAddress.state || "—"} -{" "}
                     {selectedAddress.pincode || "—"}
                   </div>
-                  {selectedAddress.landmark ? (
+                  {selectedAddress.landmark && (
                     <div>{selectedAddress.landmark}</div>
-                  ) : null}
+                  )}
                 </div>
               ) : (
                 <b>—</b>
@@ -317,7 +292,6 @@ export function UserDetailPage() {
             <div style={{ fontWeight: 900 }}>Orders by this user</div>
             <div className="badge">{orders.length}</div>
           </div>
-
           {orders.length === 0 ? (
             <div style={{ marginTop: 12, color: "var(--muted)" }}>
               No orders found.
@@ -328,12 +302,14 @@ export function UserDetailPage() {
                 const statusStyle = getStatusColor(order.status);
                 const itemCount = getOrderItemCount(order);
                 const previewNames = getOrderPreviewNames(order);
-                const address = order.shippingAddress;
-
+                const address = order.address;
+                const building = order.buildingName;
+                const landmark = order.landmark;
+                const notes = order.deliveryNotes;
                 return (
                   <Link
                     key={order.id}
-                    to={`/orders/${user.id}/${order.id}`}
+                    to={`/orders/${order.id}`} // ✅ link to global order detail
                     style={{
                       textDecoration: "none",
                       color: "rgba(255,255,255,0.92)",
@@ -366,10 +342,9 @@ export function UserDetailPage() {
                           }}
                         >
                           {itemCount} item{itemCount === 1 ? "" : "s"} •{" "}
-                          {formatCurrency(order.totalAmount)}
+                          {formatCurrency(order.total ?? order.totalAmount)}
                         </div>
                       </div>
-
                       <div
                         style={{
                           padding: "6px 10px",
@@ -402,7 +377,6 @@ export function UserDetailPage() {
                           {order.paymentStatus || "—"}
                         </div>
                       </div>
-
                       <div>
                         <div style={{ fontSize: 12, color: "var(--muted)" }}>
                           Ordered On
@@ -411,13 +385,12 @@ export function UserDetailPage() {
                           {formatDate(order.createdAt)}
                         </div>
                       </div>
-
                       <div>
                         <div style={{ fontSize: 12, color: "var(--muted)" }}>
                           Delivery To
                         </div>
                         <div style={{ marginTop: 4 }}>
-                          {address?.fullName || profile.name || "—"}
+                          {order.buyerName || profile.name || "—"}
                         </div>
                         <div
                           style={{
@@ -426,57 +399,56 @@ export function UserDetailPage() {
                             marginTop: 2,
                           }}
                         >
-                          {address?.city || "—"}, {address?.state || "—"} -{" "}
-                          {address?.pincode || "—"}
+                          {building && <span>{building}, </span>}
+                          {landmark && <span>{landmark}, </span>}
+                          {address || "—"}
+                          {notes && (
+                            <div style={{ marginTop: 4, fontStyle: "italic" }}>
+                              Note: {notes}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    {Array.isArray(order.items) && order.items.length > 0 ? (
+                    {order.items && order.items.length > 0 && (
                       <div>
                         <div style={{ fontSize: 12, color: "var(--muted)" }}>
                           Items
                         </div>
-                        <div
-                          style={{
-                            marginTop: 6,
-                            display: "grid",
-                            gap: 6,
-                          }}
-                        >
-                          {order.items
-                            .slice(0, 3)
-                            .map((item: any, index: number) => (
-                              <div
-                                key={`${order.id}_${item.productId ?? index}`}
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  gap: 12,
-                                  fontSize: 13,
-                                  color: "rgba(255,255,255,0.88)",
-                                }}
-                              >
-                                <div style={{ flex: 1 }}>
-                                  {item.productName || "Unnamed product"}
-                                </div>
-                                <div>
-                                  Qty: {Number(item.quantity ?? 0)} •{" "}
-                                  {formatCurrency(item.price)}
-                                </div>
+                        <div style={{ marginTop: 6, display: "grid", gap: 6 }}>
+                          {order.items.slice(0, 3).map((item, idx) => (
+                            <div
+                              key={idx}
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                gap: 12,
+                                fontSize: 13,
+                                color: "rgba(255,255,255,0.88)",
+                              }}
+                            >
+                              <div style={{ flex: 1 }}>
+                                {item.name ||
+                                  item.productName ||
+                                  "Unnamed product"}
                               </div>
-                            ))}
-
-                          {order.items.length > 3 ? (
+                              <div>
+                                Qty: {item.qty ?? item.quantity ?? 0} •{" "}
+                                {formatCurrency(item.unitPrice ?? item.price)}
+                              </div>
+                            </div>
+                          ))}
+                          {order.items.length > 3 && (
                             <div
                               style={{ fontSize: 12, color: "var(--muted)" }}
                             >
                               +{order.items.length - 3} more item(s)
                             </div>
-                          ) : null}
+                          )}
                         </div>
                       </div>
-                    ) : null}
+                    )}
                   </Link>
                 );
               })}

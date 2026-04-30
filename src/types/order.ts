@@ -1,4 +1,7 @@
 export type OrderItem = {
+  unitPrice?: number;
+  qty?: number;
+  name?: string;
   productId?: string;
   productName?: string;
   quantity?: number;
@@ -7,11 +10,29 @@ export type OrderItem = {
 };
 
 export type OrderDoc = {
-  userId?: string;
+  id?: string;
+  orderId?: string;
+  buyerName?: string;
+  buyerPhone?: string;
+  buyerUid?: string;
+  vendorName?: string;
+  vendorPhone?: string;
+  vendorUid?: string;
+  items?: OrderItem[];
+  total?: number;
+  subtotal?: number;
+  tax?: number;
   status?: string;
-  totalAmount?: number;
   paymentMethod?: string;
   paymentStatus?: string;
+  createdAt?: any;
+  updatedAt?: any;
+  // new address fields (global order)
+  address?: string;
+  buildingName?: string;
+  landmark?: string;
+  deliveryNotes?: string;
+  // legacy address object (for old orders)
   shippingAddress?: {
     fullName?: string;
     phone?: string;
@@ -22,7 +43,6 @@ export type OrderDoc = {
     pincode?: string;
     landmark?: string;
   };
-  items?: OrderItem[];
-  createdAt?: unknown;
-  updatedAt?: unknown;
+  // totals from old orders
+  totalAmount?: number;
 };

@@ -67,7 +67,7 @@ export const router = createBrowserRouter([
       { path: "users", element: <UserListPage /> },
       { path: "users/:userId", element: <UserDetailPage /> },
       { path: "orders", element: <OrderListPage /> },
-      { path: "orders/:userId/:orderId", element: <OrderDetailPage /> },
+      { path: "orders/:orderId", element: <OrderDetailPage /> },
       { path: "settings", element: <ComingSoon title="Settings" /> },
 
       { path: "*", element: <Navigate to="/" replace /> },

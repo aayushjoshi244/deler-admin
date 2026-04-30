@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { listOrders } from "../../services/orderService";
 import type { OrderDoc } from "../../types/order";
 
-type AdminOrderRow = { id: string; userId: string; path: string } & OrderDoc;
+type AdminOrderRow = { id: string } & OrderDoc;
 
 export function OrderListPage() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
@@ -34,8 +34,8 @@ export function OrderListPage() {
       <div style={{ marginTop: 16, display: "grid", gap: 12 }}>
         {orders.map((o) => (
           <Link
-            key={`${o.userId}_${o.id}`}
-            to={`/orders/${o.userId}/${o.id}`}
+            key={o.id}
+            to={`/orders/${o.id}`}
             style={{
               textDecoration: "none",
               color: "rgba(255,255,255,0.92)",
@@ -45,12 +45,12 @@ export function OrderListPage() {
               background: "rgba(255,255,255,0.02)",
             }}
           >
-            <div style={{ fontWeight: 900, fontSize: 16 }}>{o.id}</div>
+            <div style={{ fontWeight: 900, fontSize: 16 }}>{o.orderId || o.id}</div>
             <div style={{ color: "var(--muted)", fontSize: 13, marginTop: 4 }}>
-              User: {o.userId} • {o.status || "—"}
+              Status: {o.status || "—"} • Payment: {o.paymentMethod || "—"}
             </div>
             <div style={{ color: "var(--muted)", fontSize: 13, marginTop: 4 }}>
-              ₹{o.totalAmount ?? 0} • {o.paymentStatus || "—"}
+              Total: ₹{o.total ?? 0}
             </div>
           </Link>
         ))}
