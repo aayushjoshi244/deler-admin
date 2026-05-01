@@ -35,19 +35,10 @@ export async function getOrder(userId: string, orderId: string) {
 export async function releasePayment(orderId: string): Promise<boolean> {
   const auth = getAuth();
   const user = auth.currentUser;
-
-  if (!user) {
-    console.error("No authenticated user");
-    throw new Error("Not authenticated");
-  }
+  if (!user) throw new Error("Not authenticated");
 
   console.log("Admin UID:", user.uid);
-
   const token = await user.getIdToken();
-  if (!token) {
-    console.error("Failed to get token");
-    throw new Error("Failed to get token");
-  }
   console.log("Token (first 20 chars):", token.substring(0, 20));
 
   const baseUrl = import.meta.env.VITE_API_BASE_URL || "";
@@ -67,12 +58,6 @@ export async function releasePayment(orderId: string): Promise<boolean> {
   console.log("Response body:", text);
 
   let data;
-  try {
-    data = JSON.parse(text);
-  } catch (e) {
-    console.error("Invalid JSON response");
-    return false;
-  }
-
-  return data.ok === true;
+  try { data = JSON.parse(text); } catch(e) { console.error("Invalid JSON"); return false; }
+  return data?.ok === true;
 }
