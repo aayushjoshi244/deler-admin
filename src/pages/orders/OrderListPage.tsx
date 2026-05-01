@@ -4,9 +4,11 @@ import { listOrders } from "../../services/orderService";
 import type { OrderDoc } from "../../types/order";
 
 type AdminOrderRow = { id: string } & OrderDoc;
+type PaymentFilter = "all" | "pending" | "released";
 
 export function OrderListPage() {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
+  const [filter, setFilter] = useState<PaymentFilter>("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -20,6 +22,18 @@ export function OrderListPage() {
     })();
   }, []);
 
+  const filteredOrders = orders.filter((o) => {
+    const isCompletedOrDelivered = o.status?.toUpperCase() === "COMPLETED" || o.status?.toUpperCase() === "DELIVERED";
+    if (filter === "all") return true;
+    if (filter === "pending") {
+      return isCompletedOrDelivered && o.paymentReleased !== true;
+    }
+    if (filter === "released") {
+      return isCompletedOrDelivered && o.paymentReleased === true;
+    }
+    return true;
+  });
+
   if (loading) return <div style={{ padding: 20, color: "var(--muted)" }}>Loading orders…</div>;
 
   return (
@@ -27,8 +41,54 @@ export function OrderListPage() {
       <div className="h1">Orders</div>
       <div className="sub" style={{ marginTop: 6 }}>Total orders: {orders.length}</div>
 
+      {/* Filter Chips */}
+      <div style={{ display: "flex", gap: 10, marginTop: 16, marginBottom: 16 }}>
+        <button
+          onClick={() => setFilter("all")}
+          style={{
+            padding: "6px 14px",
+            borderRadius: 999,
+            border: "none",
+            background: filter === "all" ? "#3b82f6" : "rgba(255,255,255,0.1)",
+            color: filter === "all" ? "white" : "rgba(255,255,255,0.9)",
+            cursor: "pointer",
+            fontWeight: 600,
+          }}
+        >
+          All
+        </button>
+        <button
+          onClick={() => setFilter("pending")}
+          style={{
+            padding: "6px 14px",
+            borderRadius: 999,
+            border: "none",
+            background: filter === "pending" ? "#f59e0b" : "rgba(255,255,255,0.1)",
+            color: filter === "pending" ? "white" : "rgba(255,255,255,0.9)",
+            cursor: "pointer",
+            fontWeight: 600,
+          }}
+        >
+          Pending Payment
+        </button>
+        <button
+          onClick={() => setFilter("released")}
+          style={{
+            padding: "6px 14px",
+            borderRadius: 999,
+            border: "none",
+            background: filter === "released" ? "#22c55e" : "rgba(255,255,255,0.1)",
+            color: filter === "released" ? "white" : "rgba(255,255,255,0.9)",
+            cursor: "pointer",
+            fontWeight: 600,
+          }}
+        >
+          Payment Released
+        </button>
+      </div>
+
       <div style={{ marginTop: 16, display: "grid", gap: 12 }}>
-        {orders.map((o) => (
+        {filteredOrders.map((o) => (
           <Link
             key={o.id}
             to={`/orders/${o.id}`}
@@ -69,7 +129,11 @@ export function OrderListPage() {
           </Link>
         ))}
 
-        {orders.length === 0 && <div style={{ color: "var(--muted)", marginTop: 12 }}>No orders found.</div>}
+        {filteredOrders.length === 0 && (
+          <div style={{ color: "var(--muted)", marginTop: 12 }}>
+            {filter === "all" ? "No orders found." : `No orders with ${filter === "pending" ? "pending payment" : "released payment"}.`}
+          </div>
+        )}
       </div>
     </div>
   );
