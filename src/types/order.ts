@@ -45,4 +45,6 @@ export type OrderDoc = {
   };
   // totals from old orders
   totalAmount?: number;
+  paymentReleased?: boolean;
+  paymentReleasedAt?: number;
 };

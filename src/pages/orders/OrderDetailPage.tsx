@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "../../firebase/firebase";
+import { getOrderById, releasePayment } from "../../services/orderService";
 import type { OrderDoc } from "../../types/order";
 
 // Order statuses in sequence
@@ -18,26 +17,43 @@ export function OrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const [order, setOrder] = useState<({ id: string } & OrderDoc) | null>(null);
   const [loading, setLoading] = useState(true);
+  const [releasing, setReleasing] = useState(false);
+  const [releaseError, setReleaseError] = useState<string | null>(null);
+
+  const fetchOrder = async () => {
+    if (!orderId) return;
+    try {
+      const data = await getOrderById(orderId);
+      setOrder(data);
+    } catch (err) {
+      console.error(err);
+      setOrder(null);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    if (!orderId) return;
-    (async () => {
-      try {
-        const docRef = doc(db, "orders", orderId);
-        const snap = await getDoc(docRef);
-        if (snap.exists()) {
-          setOrder({ id: snap.id, ...snap.data() } as any);
-        } else {
-          setOrder(null);
-        }
-      } catch (err) {
-        console.error(err);
-        setOrder(null);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    fetchOrder();
   }, [orderId]);
+
+  const handleReleasePayment = async () => {
+    if (!orderId) return;
+    setReleasing(true);
+    setReleaseError(null);
+    try {
+      const success = await releasePayment(orderId);
+      if (success) {
+        await fetchOrder(); // refresh order data
+      } else {
+        setReleaseError("Failed to release payment. Try again.");
+      }
+    } catch (err: any) {
+      setReleaseError(err.message || "Something went wrong");
+    } finally {
+      setReleasing(false);
+    }
+  };
 
   if (loading) {
     return <div style={{ padding: 20, color: "var(--muted)" }}>Loading order…</div>;
@@ -52,6 +68,9 @@ export function OrderDetailPage() {
   const isDelivered = currentStatus === "DELIVERED";
   const progressPercent = isDelivered ? 100 : ((currentIndex + 1) / statusSteps.length) * 100;
 
+  const isCompletedOrDelivered = (order.status?.toUpperCase() === "COMPLETED" || order.status?.toUpperCase() === "DELIVERED");
+  const paymentReleased = order.paymentReleased === true;
+
   return (
     <div style={{ padding: 20 }}>
       <div className="h1">Order {order.id}</div>
@@ -59,12 +78,10 @@ export function OrderDetailPage() {
         Order ID: {order.orderId || order.id}
       </div>
 
-      {/* Animated Status Timeline */}
+      {/* Status Timeline */}
       <div className="card" style={{ margin: "20px 0" }}>
         <div className="cardInner">
           <div style={{ fontWeight: 900, marginBottom: 16 }}>Order Status</div>
-
-          {/* Progress bar */}
           <div
             style={{
               height: 6,
@@ -83,8 +100,6 @@ export function OrderDetailPage() {
               }}
             />
           </div>
-
-          {/* Steps */}
           <div
             style={{
               display: "flex",
@@ -97,7 +112,6 @@ export function OrderDetailPage() {
               const isCompleted = isDelivered || idx <= currentIndex;
               const isCurrent = idx === currentIndex && !isDelivered;
               const stepColor = isCompleted ? "#22c55e" : "#666";
-
               return (
                 <div
                   key={step.key}
@@ -105,14 +119,12 @@ export function OrderDetailPage() {
                     flex: 1,
                     textAlign: "center",
                     opacity: isCompleted ? 1 : 0.5,
-                    transition: "opacity 0.3s",
                   }}
                 >
                   <div
                     style={{
                       fontSize: 28,
                       filter: isCompleted ? "grayscale(0)" : "grayscale(1)",
-                      transition: "filter 0.3s",
                       color: stepColor,
                     }}
                   >
@@ -128,12 +140,8 @@ export function OrderDetailPage() {
                   >
                     {step.label}
                   </div>
-                  {isCurrent && (
-                    <div style={{ fontSize: 10, color: "#3b82f6", marginTop: 4 }}>▼</div>
-                  )}
-                  {isDelivered && (
-                    <div style={{ fontSize: 10, color: "#22c55e", marginTop: 4 }}>✓</div>
-                  )}
+                  {isCurrent && <div style={{ fontSize: 10, color: "#3b82f6", marginTop: 4 }}>▼</div>}
+                  {isDelivered && <div style={{ fontSize: 10, color: "#22c55e", marginTop: 4 }}>✓</div>}
                 </div>
               );
             })}
@@ -141,7 +149,7 @@ export function OrderDetailPage() {
         </div>
       </div>
 
-      {/* Cards for Summary, Address, Vendor, Customer, Items (unchanged) */}
+      {/* Summary & Address Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 18 }}>
         <div className="card">
           <div className="cardInner" style={{ display: "grid", gap: 8 }}>
@@ -179,6 +187,55 @@ export function OrderDetailPage() {
         </div>
       </div>
 
+      {/* Payment Status Card (only for completed/delivered orders) */}
+      {isCompletedOrDelivered && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="cardInner" style={{ display: "grid", gap: 12 }}>
+            <div style={{ fontWeight: 900 }}>Payment Status</div>
+            <div>
+              <span
+                style={{
+                  background: paymentReleased ? "#22c55e20" : "#f59e0b20",
+                  color: paymentReleased ? "#22c55e" : "#f59e0b",
+                  padding: "4px 12px",
+                  borderRadius: 999,
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
+              >
+                {paymentReleased ? "✅ Payment Released" : "⏳ Payment Pending"}
+              </span>
+              {paymentReleased && order.paymentReleasedAt && (
+                <span style={{ marginLeft: 12, fontSize: 12, color: "var(--muted)" }}>
+                  Released on {new Date(order.paymentReleasedAt).toLocaleDateString()}
+                </span>
+              )}
+            </div>
+
+            {!paymentReleased && (
+              <button
+                onClick={handleReleasePayment}
+                disabled={releasing}
+                style={{
+                  background: "#3b82f6",
+                  color: "white",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: 8,
+                  cursor: releasing ? "not-allowed" : "pointer",
+                  opacity: releasing ? 0.6 : 1,
+                  fontWeight: 600,
+                }}
+              >
+                {releasing ? "Releasing..." : "Release Payment"}
+              </button>
+            )}
+            {releaseError && <div style={{ color: "crimson", fontSize: 13 }}>{releaseError}</div>}
+          </div>
+        </div>
+      )}
+
+      {/* Items Card */}
       <div className="card" style={{ marginTop: 16 }}>
         <div className="cardInner">
           <div style={{ fontWeight: 900 }}>Items</div>
