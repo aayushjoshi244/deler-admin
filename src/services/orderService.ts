@@ -35,14 +35,25 @@ export async function getOrder(userId: string, orderId: string) {
 export async function releasePayment(orderId: string): Promise<boolean> {
   const auth = getAuth();
   const user = auth.currentUser;
-  if (!user) throw new Error("Not authenticated");
+
+  if (!user) {
+    console.error("No authenticated user");
+    throw new Error("Not authenticated");
+  }
+
+  console.log("Admin UID:", user.uid);
 
   const token = await user.getIdToken();
-  if (!token) throw new Error("Failed to get token");
+  if (!token) {
+    console.error("Failed to get token");
+    throw new Error("Failed to get token");
+  }
+  console.log("Token (first 20 chars):", token.substring(0, 20));
 
-  // Use Vite's import.meta.env for environment variables
   const baseUrl = import.meta.env.VITE_API_BASE_URL || "";
   const url = `${baseUrl}/admin/orders/${orderId}/release-payment`;
+  console.log("Request URL:", url);
+
   const response = await fetch(url, {
     method: "POST",
     headers: {
@@ -51,6 +62,17 @@ export async function releasePayment(orderId: string): Promise<boolean> {
     },
   });
 
-  const data = await response.json();
+  console.log("Response status:", response.status);
+  const text = await response.text();
+  console.log("Response body:", text);
+
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    console.error("Invalid JSON response");
+    return false;
+  }
+
   return data.ok === true;
 }
